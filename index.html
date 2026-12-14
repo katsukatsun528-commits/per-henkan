@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PDF軽量保管">
+<title>PDF軽量保管</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#ffffff">
+<style>
+:root{--ac:#2563eb;--ac2:#1d4ed8;--bd:#e2e8f0;--tx:#0f172a;--sub:#64748b;--bg:#f8fafc;--ok:#15803d;--ng:#b91c1c}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--tx);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(24px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+.wrap{max-width:680px;margin:0 auto;padding:14px 14px 0}
+h1{font-size:20px;margin:6px 0 0}
+.ver{font-size:12px;color:var(--sub);margin:2px 0 12px}
+.note{font-size:12px;color:var(--sub)}
+.card{border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0;background:#fff}
+.card h2{font-size:15px;margin:0 0 10px}
+.drop{border:2px dashed #94a3b8;border-radius:14px;padding:22px 12px;text-align:center;background:var(--bg);color:var(--sub)}
+.drop.on{border-color:var(--ac);background:#eff6ff}
+.drop b{display:block;color:var(--tx);font-size:16px;margin-bottom:4px}
+button,.btn{font:inherit;border:1px solid var(--bd);background:#fff;color:var(--tx);border-radius:10px;padding:9px 12px;cursor:pointer}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+button.pri:active{background:var(--ac2)}
+button:disabled{opacity:.5}
+button.sm{padding:6px 10px;font-size:13px}
+button.dng{color:var(--ng)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.sp{justify-content:space-between}
+.f{display:flex;flex-direction:column;gap:4px;margin:10px 0}
+.f label{font-size:13px;color:var(--sub)}
+select,input[type=range]{width:100%;font:inherit}
+select{padding:9px;border:1px solid var(--bd);border-radius:10px;background:#fff}
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0}
+.chk input{width:20px;height:20px}
+.seg{display:flex;border:1px solid var(--bd);border-radius:10px;overflow:hidden}
+.seg label{flex:1;text-align:center;padding:9px 4px;font-size:14px;color:var(--tx);cursor:pointer}
+.seg input{display:none}
+.seg input:checked+span{background:var(--ac);color:#fff}
+.seg span{display:block;margin:-9px -4px;padding:9px 4px}
+.q{list-style:none;margin:10px 0 0;padding:0}
+.q li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--bd)}
+.q .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.q .s{color:var(--sub);font-size:12px;white-space:nowrap}
+.bar{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .15s}
+.msg{font-size:13px;margin:6px 0;color:var(--sub)}
+.msg.err{color:var(--ng)}
+.res .t{font-weight:600;word-break:break-all}
+.cmp{font-size:14px;margin:4px 0 8px}
+.cmp b{color:var(--ok)}
+.th{display:flex;gap:6px;overflow-x:auto;margin:8px 0;padding-bottom:4px}
+.th img{height:84px;border:1px solid var(--bd);border-radius:6px;background:#fff}
+.sum{font-size:13px;color:var(--sub);margin-bottom:6px}
+.empty{color:var(--sub);font-size:13px;text-align:center;padding:10px}
+.pwm{position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+.pwm[hidden]{display:none}
+.pwb{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:360px}
+.pwb input{width:100%;font:inherit;padding:10px;border:1px solid var(--bd);border-radius:10px;margin:10px 0 4px}
+footer{text-align:center;color:var(--sub);font-size:12px;margin:18px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>PDF軽量保管</h1>
+  <div class="ver">バージョン <span id="ver"></span>　／　処理は端末内だけで完結（外部送信なし）</div>
+  <div class="ver" style="margin-top:-8px" id="offl"></div>
+
+  <div class="card">
+    <h2>① PDFを選ぶ</h2>
+    <div class="drop" id="drop">
+      <b>PDF・画像・メール(.eml) を追加</b>
+      PDF→画像、画像→PDF、画像の再圧縮に対応。<br>メールの添付は「ファイルに保存」してから選択。
+      <div style="margin-top:10px"><button class="pri" id="pick">ファイルを選ぶ</button></div>
+    </div>
+    <input type="file" id="file" accept=".pdf,application/pdf,.eml,message/rfc822,image/*" multiple hidden>
+    <ul class="q" id="queue"></ul>
+    <div class="msg" id="addmsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>② 軽量化の設定</h2>
+    <div class="f"><label>プリセット</label>
+      <select id="preset">
+        <option value="std">標準（読みやすさと軽さのバランス）</option>
+        <option value="high">きれい（文字が小さい書類向け）</option>
+        <option value="small">小さめ（一般的な書類）</option>
+        <option value="min">最小（白黒・保管専用）</option>
+      </select></div>
+    <div class="f"><label>画質：<span id="qv"></span></label><input type="range" id="qual" min="20" max="95" step="5"></div>
+    <div class="f"><label>画像サイズ（長辺ピクセル）</label>
+      <select id="px"><option>1000</option><option>1200</option><option>1600</option><option>2000</option><option>2400</option></select></div>
+    <div class="f"><label>画像形式</label>
+      <select id="fmt"><option value="jpeg">JPEG（どこでも開ける）</option><option value="webp" id="webpOpt">WebP（さらに小さい）</option><option value="png">PNG（劣化なし・サイズ大）</option></select></div>
+    <label class="chk"><input type="checkbox" id="gray"> 白黒（グレースケール）にする</label>
+    <div class="f"><label>データ量の上限（1ファイルあたり）</label>
+      <select id="target">
+        <option value="0">指定しない（画質設定のとおり）</option>
+        <option value="2048">2 MB 以下</option>
+        <option value="1024">1 MB 以下</option>
+        <option value="500">500 KB 以下</option>
+        <option value="300">300 KB 以下</option>
+        <option value="100">100 KB 以下</option>
+        <option value="custom">自由に入力…</option>
+      </select>
+      <div id="tcustom" class="row" hidden><input type="number" id="tkb" min="20" max="50000" value="500" style="width:120px;padding:9px;border:1px solid var(--bd);border-radius:10px;font:inherit"><span class="note">KB 以下</span></div>
+      <div class="note">指定すると、上限に収まるよう画質、それでも足りなければ画像サイズを自動で下げます。</div></div>
+    <label class="chk"><input type="checkbox" id="combine" checked> 複数の画像を1つのPDFにまとめる（出力が「軽量PDF」のとき）</label>
+    <div class="f"><label>出力のかたち</label>
+      <div class="seg">
+        <label><input type="radio" name="mode" value="images" checked><span>画像（ページごと）</span></label>
+        <label><input type="radio" name="mode" value="pdf"><span>軽量PDF</span></label>
+      </div></div>
+    <div class="f"><label>保存先</label>
+      <select id="dest">
+        <option value="manual">結果の画面で選ぶ（保存・共有ボタン）</option>
+        <option value="download">ダウンロードへ自動保存</option>
+        <option value="folder" id="folderOpt">指定フォルダへ自動保存</option>
+      </select></div>
+    <div id="folderBox" hidden><div class="row"><button class="sm" id="folderPick">フォルダを選ぶ</button><span class="note" id="folderName">未設定</span></div></div>
+    <div class="note" id="destNote"></div>
+    <label class="chk"><input type="checkbox" id="keep" checked> このアプリ内にも保管する</label>
+    <div class="note">※画像化すると文字の検索・コピーはできなくなります。軽量PDFは各ページを画像にして作り直します。<br>※パスワード付きPDFは、変換時に解除キーを入力すれば変換できます。出力にはパスワードは付きません（取り扱いにご注意ください）。</div>
+  </div>
+
+  <button class="pri" id="run" style="width:100%;padding:14px;font-size:16px" disabled>変換して軽量化する</button>
+  <div class="bar" id="bar" hidden><i id="barI"></i></div>
+  <div class="msg" id="runmsg"></div>
+  <div id="results"></div>
+
+  <div class="card">
+    <h2>③ アプリ内の保管庫</h2>
+    <div class="sum" id="libsum"></div>
+    <div id="lib"></div>
+  </div>
+  <footer>PDF軽量保管 v<span id="ver2"></span></footer>
+</div>
+<div class="pwm" id="pwm" hidden>
+  <div class="pwb">
+    <b>パスワードが必要です</b>
+    <div class="note" id="pwname" style="word-break:break-all"></div>
+    <input type="password" id="pwin" autocomplete="off" placeholder="解除キー（パスワード）">
+    <div class="msg err" id="pwerr"></div>
+    <div class="row sp"><button id="pwskip">スキップ</button><button class="pri" id="pwok">開く</button></div>
+    <div class="note" style="margin-top:8px">入力した内容は保存されません。同じ回の他のPDFにも自動で試します。</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const VERSION='1.3.0', VDATE='2026-12-14';
+const $=s=>document.querySelector(s);
+const fmtSize=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('#ver').textContent=`${VERSION}（${VDATE}）`; $('#ver2').textContent=`${VERSION}（${VDATE}）`;
+const WORKER_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc=WORKER_URL;
+/* オフラインでも動くよう、ワーカーは取得して同一オリジン(blob)から起動する */
+async function setupWorker(){
+  if(!window.pdfjsLib||setupWorker.done)return;setupWorker.done=true;
+  try{const r=await fetch(WORKER_URL);if(r.ok){const t=await r.text();pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([t],{type:'text/javascript'}))}}catch(e){}
+}
+function updateTarget(){$('#tcustom').hidden=$('#target').value!=='custom'}
+function getTargetBytes(){const v=$('#target').value;const kb=v==='custom'?(+$('#tkb').value||0):+v;return kb>0?Math.round(kb*1024):0}
+
+/* ---------- 設定 ---------- */
+const PRESETS={std:{q:70,px:1600,gray:false},high:{q:85,px:2200,gray:false},small:{q:55,px:1200,gray:false},min:{q:40,px:1000,gray:true}};
+const webpOK=(()=>{try{return document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp')}catch(e){return false}})();
+if(!webpOK){$('#webpOpt').disabled=true;$('#webpOpt').textContent='WebP（この端末は非対応）'}
+function applyPreset(k){const p=PRESETS[k];$('#qual').value=p.q;$('#px').value=String(p.px);$('#gray').checked=p.gray;$('#qv').textContent=p.q;saveSettings()}
+const fsOK=typeof window.showDirectoryPicker==='function';
+if(!fsOK){$('#folderOpt').disabled=true;$('#folderOpt').textContent='指定フォルダへ自動保存（この端末は非対応）'}
+function updateDest(){
+  const v=$('#dest').value;$('#folderBox').hidden=v!=='folder';
+  $('#destNote').textContent=v==='manual'?'iPhoneでは「保存・共有」→「ファイルに保存」でフォルダを選べます。保存先を事前に固定する機能はiPhoneのブラウザにはありません。'
+    :v==='download'?'ブラウザのダウンロード先に自動で保存されます。'
+    :'選んだフォルダに直接書き込みます（パソコン／Android版のChrome・Edge向け）。画像は元ファイル名のフォルダにまとめます。';
+}
+function saveSettings(){updateDest();updateTarget();try{localStorage.setItem('pdfkeep.set',JSON.stringify({target:$('#target').value,tkb:$('#tkb').value,combine:$('#combine').checked,dest:$('#dest').value,preset:$('#preset').value,q:$('#qual').value,px:$('#px').value,gray:$('#gray').checked,fmt:$('#fmt').value,mode:getMode(),keep:$('#keep').checked}))}catch(e){}}
+function loadSettings(){let s=null;try{s=JSON.parse(localStorage.getItem('pdfkeep.set'))}catch(e){}
+  if(!s){applyPreset('std');updateDest();return}
+  $('#dest').value=(s.dest==='folder'&&!fsOK)?'manual':(s.dest||'manual');updateDest();
+  $('#target').value=s.target||'0';$('#tkb').value=s.tkb||500;$('#combine').checked=s.combine!==false;updateTarget();
+  $('#preset').value=s.preset||'std';$('#qual').value=s.q;$('#px').value=s.px;$('#gray').checked=!!s.gray;
+  $('#fmt').value=s.fmt==='png'?'png':(s.fmt==='webp'&&webpOK)?'webp':'jpeg';$('#keep').checked=s.keep!==false;
+  const r=document.querySelector(`input[name=mode][value=${s.mode==='pdf'?'pdf':'images'}]`);if(r)r.checked=true;$('#qv').textContent=s.q}
+const getMode=()=>document.querySelector('input[name=mode]:checked').value;
+$('#preset').onchange=e=>applyPreset(e.target.value);
+$('#qual').oninput=e=>{$('#qv').textContent=e.target.value;saveSettings()};
+['#px','#fmt','#gray','#keep','#dest','#target','#tkb','#combine'].forEach(s=>$(s).onchange=saveSettings);
+document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=saveSettings);
+loadSettings();
+
+/* ---------- ファイル追加（PDF / .eml） ---------- */
+let queue=[];
+const isImg=f=>/\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(f.name)||(f.type||'').startsWith('image/');
+const stem=n=>n.replace(/\.[^.]+$/,'');
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`};
+const drop=$('#drop'),fileIn=$('#file');
+$('#pick').onclick=()=>fileIn.click();
+fileIn.onchange=()=>{addFiles([...fileIn.files]);fileIn.value=''};
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',e=>addFiles([...e.dataTransfer.files]));
+
+async function addFiles(files){
+  const msgs=[];
+  for(const f of files){
+    const n=f.name.toLowerCase();
+    if(n.endsWith('.eml')){
+      try{const found=await extractEml(f);
+        if(!found.length)msgs.push(`${f.name}：PDFの添付が見つかりませんでした`);
+        found.forEach(x=>queue.push(x));
+      }catch(e){msgs.push(`${f.name}：読み込めませんでした`)}
+    }else if(n.endsWith('.pdf')||f.type==='application/pdf'){queue.push(f)}
+    else if(isImg(f)){queue.push(f)}
+    else msgs.push(`${f.name}：PDF・画像・.eml以外のためスキップしました`);
+  }
+  $('#addmsg').textContent=msgs.join(' / ');renderQueue();
+}
+function renderQueue(){
+  $('#queue').innerHTML=queue.map((f,i)=>`<li><span class="n">${esc(f.name)}</span><span class="s">${fmtSize(f.size)}</span><button class="sm" data-i="${i}">外す</button></li>`).join('');
+  $('#queue').querySelectorAll('button').forEach(b=>b.onclick=()=>{queue.splice(+b.dataset.i,1);renderQueue()});
+  $('#run').disabled=!queue.length||running;
+}
+
+/* .eml から PDF 添付を取り出す */
+function decodeWord(s){
+  return s.replace(/=\?([^?]+)\?([bBqQ])\?([^?]*)\?=/g,(m,cs,enc,txt)=>{
+    try{let bytes;
+      if(enc.toLowerCase()==='b'){bytes=Uint8Array.from(atob(txt),c=>c.charCodeAt(0))}
+      else{const t=txt.replace(/_/g,' ').replace(/=([0-9A-Fa-f]{2})/g,(x,h)=>String.fromCharCode(parseInt(h,16)));bytes=Uint8Array.from(t,c=>c.charCodeAt(0))}
+      return new TextDecoder(cs).decode(bytes)}catch(e){return m}});
+}
+function hdr(head,name){
+  const h=head.replace(/\r?\n[ \t]+/g,' ');
+  const m=h.match(new RegExp('^'+name+':\\s*(.*)$','im'));return m?m[1]:'';
+}
+function fnameOf(head){
+  const h=head.replace(/\r?\n[ \t]+/g,' ');
+  let m=h.match(/filename\*=([^']*)''([^;\s]+)/i);
+  if(m){try{return decodeURIComponent(m[2])}catch(e){}}
+  m=h.match(/(?:file)?name="?([^";]+)"?/i);
+  if(!m)return '';
+  let n=decodeWord(m[1].trim());
+  try{n=decodeURIComponent(escape(n))}catch(e){}
+  return n;
+}
+function walk(raw,out){
+  const i=raw.search(/\r?\n\r?\n/);if(i<0)return;
+  const head=raw.slice(0,i),body=raw.slice(i).replace(/^\r?\n\r?\n/,'');
+  const ct=hdr(head,'Content-Type'),cte=hdr(head,'Content-Transfer-Encoding').trim().toLowerCase();
+  const bm=ct.match(/boundary="?([^";]+)"?/i);
+  if(/multipart/i.test(ct)&&bm){
+    const parts=body.split('--'+bm[1]);
+    parts.slice(1).forEach(p=>{if(!p.startsWith('--'))walk(p.replace(/^\r?\n/,''),out)});
+    return;
+  }
+  const name=fnameOf(head)||fnameOf(ct);
+  if((/application\/pdf/i.test(ct)||/\.pdf$/i.test(name))&&cte==='base64'){
+    try{const bin=atob(body.replace(/[^A-Za-z0-9+/=]/g,''));
+      const u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
+      out.push(new File([u],name||`添付${out.length+1}.pdf`,{type:'application/pdf'}))}catch(e){}
+  }
+}
+async function extractEml(file){
+  const buf=await file.arrayBuffer();
+  const raw=new TextDecoder('latin1').decode(buf);
+  const out=[];walk(raw,out);return out;
+}
+
+/* ---------- 変換 ---------- */
+let running=false;
+const blobToDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+const base=n=>n.replace(/\.pdf$/i,'');
+
+let pwList=[];
+function askPassword(name,wrong){
+  return new Promise(res=>{
+    $('#pwname').textContent=name;$('#pwerr').textContent=wrong?'パスワードが違います。もう一度入力してください':'';
+    $('#pwin').value='';$('#pwm').hidden=false;setTimeout(()=>$('#pwin').focus(),50);
+    const fin=v=>{$('#pwm').hidden=true;res(v)};
+    $('#pwok').onclick=()=>fin($('#pwin').value);
+    $('#pwskip').onclick=()=>fin(null);
+    $('#pwin').onkeydown=e=>{if(e.key==='Enter')fin($('#pwin').value)};
+  });
+}
+async function openPdf(file,buf){
+  const tryOpen=pw=>pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0)),password:pw}).promise;
+  const isPw=e=>e&&e.name==='PasswordException';
+  try{return await tryOpen(undefined)}catch(e){if(!isPw(e))throw e}
+  for(const pw of pwList){try{return await tryOpen(pw)}catch(e){if(!isPw(e))throw e}}
+  let wrong=false;
+  while(true){
+    const pw=await askPassword(file.name,wrong);
+    if(pw===null){const e=new Error('skip');e.name='PasswordSkipped';throw e}
+    if(pw==='')continue;
+    try{const d=await tryOpen(pw);if(!pwList.includes(pw))pwList.push(pw);return d}
+    catch(e){if(!isPw(e))throw e;wrong=true}
+  }
+}
+async function convertFile(file,opt,onProg){
+  await setupWorker();
+  const buf=await file.arrayBuffer();
+  const pdf=await openPdf(file,buf);
+  const pages=[];
+  const budget=pageBudget(opt,pdf.numPages);
+  try{
+    for(let i=1;i<=pdf.numPages;i++){
+      const page=await pdf.getPage(i);
+      const v1=page.getViewport({scale:1});
+      let scale=opt.px/Math.max(v1.width,v1.height);
+      const maxPix=12e6; if(v1.width*v1.height*scale*scale>maxPix)scale=Math.sqrt(maxPix/(v1.width*v1.height));
+      const vp=page.getViewport({scale});
+      const c=document.createElement('canvas');c.width=Math.max(1,Math.floor(vp.width));c.height=Math.max(1,Math.floor(vp.height));
+      const ctx=c.getContext('2d',{willReadFrequently:opt.gray});
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+      await page.render({canvasContext:ctx,viewport:vp}).promise;
+      if(opt.gray){const d=ctx.getImageData(0,0,c.width,c.height),a=d.data;
+        for(let k=0;k<a.length;k+=4){const g=(a[k]*299+a[k+1]*587+a[k+2]*114)/1000|0;a[k]=a[k+1]=a[k+2]=g}
+        ctx.putImageData(d,0,0)}
+      const er=await encodeBudget(c,opt.mime,opt.q,budget);
+      pages.push({blob:er.blob,w:v1.width,h:v1.height,ok:er.ok});
+      c.width=c.height=0;page.cleanup();
+      onProg(i,pdf.numPages);
+    }
+  }finally{pdf.destroy()}
+  return pages;
+}
+/* ---- データ量の上限に合わせて画質→サイズの順に下げる ---- */
+const pageBudget=(opt,n)=>opt.target?Math.max(3000,Math.floor((opt.target-3000)/n)):0;
+const encode=(c,mime,q)=>new Promise(r=>c.toBlob(r,mime,q));
+async function searchQ(c,mime,hi,budget){
+  let lo=0.15;const low=await encode(c,mime,lo);
+  if(low.size>budget)return {blob:low,ok:false};
+  let best=low;
+  for(let i=0;i<6;i++){const mid=(lo+hi)/2;const t=await encode(c,mime,mid);if(t.size<=budget){best=t;lo=mid}else hi=mid}
+  return {blob:best,ok:true};
+}
+async function encodeBudget(c,mime,q0,budget){
+  const first=await encode(c,mime,q0);
+  if(!budget||first.size<=budget)return {blob:first,ok:true};
+  let r=await searchQ(c,mime,q0,budget);if(r.ok)return r;
+  for(const s of [0.8,0.65,0.5,0.4,0.3]){
+    const c2=document.createElement('canvas');c2.width=Math.max(1,Math.round(c.width*s));c2.height=Math.max(1,Math.round(c.height*s));
+    c2.getContext('2d').drawImage(c,0,0,c2.width,c2.height);
+    r=await searchQ(c2,mime,q0,budget);c2.width=c2.height=0;
+    if(r.ok)return r;
+  }
+  return r;
+}
+function toGray(ctx,c){
+  const d=ctx.getImageData(0,0,c.width,c.height),a=d.data;
+  for(let k=0;k<a.length;k+=4){const g=(a[k]*299+a[k+1]*587+a[k+2]*114)/1000|0;a[k]=a[k+1]=a[k+2]=g}
+  ctx.putImageData(d,0,0);
+}
+async function loadBitmap(file){
+  try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){}
+  return await new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{res(im);setTimeout(()=>URL.revokeObjectURL(u),2000)};im.onerror=()=>rej(new Error('image'));im.src=u});
+}
+async function convertImages(files,opt,onProg){
+  const pages=[],budget=pageBudget(opt,files.length);
+  for(let i=0;i<files.length;i++){
+    const im=await loadBitmap(files[i]);
+    const iw=im.width||im.naturalWidth,ih=im.height||im.naturalHeight;
+    const scale=Math.min(1,opt.px/Math.max(iw,ih));
+    const c=document.createElement('canvas');c.width=Math.max(1,Math.round(iw*scale));c.height=Math.max(1,Math.round(ih*scale));
+    const ctx=c.getContext('2d',{willReadFrequently:opt.gray});
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);
+    if(im.close)im.close();
+    if(opt.gray)toGray(ctx,c);
+    const er=await encodeBudget(c,opt.mime,opt.q,budget);
+    const k=842/Math.max(c.width,c.height);
+    pages.push({blob:er.blob,w:c.width*k,h:c.height*k,ok:er.ok});
+    c.width=c.height=0;onProg(i+1,files.length);
+  }
+  return pages;
+}
+async function buildPdf(pages){
+  const {jsPDF}=window.jspdf;let doc;
+  for(let i=0;i<pages.length;i++){
+    const p=pages[i],url=await blobToDataURL(p.blob),o=p.w>p.h?'l':'p';
+    if(i===0)doc=new jsPDF({unit:'pt',format:[p.w,p.h],orientation:o,compress:true});
+    else doc.addPage([p.w,p.h],o);
+    doc.addImage(url,'JPEG',0,0,p.w,p.h,undefined,'FAST');
+  }
+  return doc.output('blob');
+}
+
+$('#run').onclick=async()=>{
+  if(running||!queue.length)return;
+  if(!window.pdfjsLib||!window.JSZip||!window.jspdf){
+    $('#runmsg').className='msg err';$('#runmsg').textContent='必要なライブラリを読み込めませんでした。最初の1回だけオンラインで開いてください。';return}
+  running=true;pwList=[];$('#run').disabled=true;$('#bar').hidden=false;$('#results').innerHTML='';
+  const errs=[];
+  let destMode=$('#dest').value;
+  if(destMode==='folder'&&!await ensureDir()){errs.push('保存先フォルダにアクセスできませんでした（フォルダを選び直してください）。結果の画面から保存できます');destMode='manual'}
+  const mode=getMode();
+  const fv=$('#fmt').value;
+  let mime=(fv==='webp'&&webpOK)?'image/webp':fv==='png'?'image/png':'image/jpeg';
+  if(mode==='pdf')mime='image/jpeg';
+  const opt={q:$('#qual').value/100,px:+$('#px').value,gray:$('#gray').checked,mime,target:getTargetBytes()};
+  const ext=mime==='image/webp'?'webp':mime==='image/png'?'png':'jpg';
+  const all=queue.slice(),imgs=all.filter(isImg),pdfs=all.filter(f=>!isImg(f));
+  const jobs=pdfs.map(f=>({files:[f],pdf:true,name:base(f.name)}));
+  if(mode==='pdf'&&$('#combine').checked&&imgs.length>1)jobs.push({files:imgs,pdf:false,name:`画像まとめ_${stamp()}`});
+  else imgs.forEach(f=>jobs.push({files:[f],pdf:false,name:stem(f.name)}));
+  const total=jobs.length;let done=0;
+  for(const job of jobs){
+    const f=job.files[0],label=job.files.length>1?`画像${job.files.length}枚`:f.name;
+    $('#runmsg').className='msg';
+    try{
+      const cb=(i,n)=>{
+        $('#runmsg').textContent=`${done+1}/${total}：${label}（${i}/${n}${job.pdf?'ページ':'枚'}）`;
+        $('#barI').style.width=((done+(i/n))/total*100)+'%';
+      };
+      const pages=job.pdf?await convertFile(f,opt,cb):await convertImages(job.files,opt,cb);
+      let pdfBlob=null;
+      if(mode==='pdf'){$('#runmsg').textContent=`${f.name}：PDFを作成中…`;pdfBlob=await buildPdf(pages)}
+      const outSize=mode==='pdf'?pdfBlob.size:pages.reduce((s,p)=>s+p.blob.size,0);
+      const item={id:Date.now()+'-'+Math.random().toString(36).slice(2,7),name:job.name,created:Date.now(),
+        origSize:job.files.reduce((s,x)=>s+x.size,0),outSize,mode,ext,count:pages.length,
+        target:opt.target,ok:!opt.target||outSize<=opt.target};
+      const data={id:item.id,pages:mode==='pdf'?[]:pages.map(p=>p.blob),pdf:pdfBlob};
+      if($('#keep').checked){try{await putItem(item,data)}catch(e){errs.push(`${f.name}：保管庫への保存に失敗（容量不足の可能性）`)}}
+      let note='';
+      if(destMode==='folder'){
+        try{const n=await saveToFolder(item,data);note=`「${dirHandle.name}」に保存しました：${n}`}
+        catch(e){errs.push(`${f.name}：フォルダへの保存に失敗しました`)}
+      }else if(destMode==='download'){
+        try{const b=await bundle(item,data);downloadBlob(b.blob,b.name);note='ダウンロードに保存しました（保存済みのファイルはブラウザのダウンロード一覧を確認）'}catch(e){}
+      }
+      renderResult(item,data,note);
+    }catch(e){
+      errs.push(`${f.name}：${e&&e.name==='PasswordSkipped'?'パスワード入力をスキップしました':'変換に失敗しました'}`);
+    }
+    done++;$('#barI').style.width=(done/total*100)+'%';
+  }
+  queue=[];renderQueue();running=false;$('#run').disabled=true;
+  $('#runmsg').className='msg'+(errs.length?' err':'');
+  $('#runmsg').textContent=errs.length?errs.join(' / '):'完了しました。下の結果から保存してください。';
+  setTimeout(()=>{$('#bar').hidden=true},600);
+  refreshLib();
+};
+
+/* ---------- 保存・共有 ---------- */
+async function bundle(item,data){
+  if(item.mode==='pdf')return {blob:data.pdf,name:`${item.name}_軽量.pdf`};
+  if(data.pages.length===1)return {blob:data.pages[0],name:`${item.name}.${item.ext}`};
+  const z=new JSZip();
+  data.pages.forEach((b,i)=>z.file(`${item.name}_${String(i+1).padStart(3,'0')}.${item.ext}`,b));
+  return {blob:await z.generateAsync({type:'blob',compression:'STORE'}),name:`${item.name}_画像.zip`};
+}
+function downloadBlob(blob,name){
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
+}
+async function shareFiles(files){
+  if(navigator.canShare&&navigator.canShare({files})){
+    try{await navigator.share({files});return true}catch(e){if(e&&e.name==='AbortError')return true}
+  }
+  return false;
+}
+async function actDownload(item,getData){
+  const b=await bundle(item,await getData());downloadBlob(b.blob,b.name);
+}
+async function actShare(item,getData){
+  const b=await bundle(item,await getData());
+  const f=new File([b.blob],b.name,{type:b.blob.type});
+  if(!await shareFiles([f]))downloadBlob(b.blob,b.name);
+}
+async function actPhotos(item,getData){
+  const d=await getData();
+  const files=d.pages.map((b,i)=>new File([b],`${item.name}_${String(i+1).padStart(3,'0')}.${item.ext}`,{type:b.type||('image/'+(item.ext==='jpg'?'jpeg':item.ext))}));
+  if(!await shareFiles(files)){const b=await bundle(item,d);downloadBlob(b.blob,b.name)}
+}
+function itemHtml(item,thumbs){
+  const pct=item.origSize?Math.round((1-item.outSize/item.origSize)*100):0;
+  return `<div class="t">${esc(item.name)}</div>
+  <div class="cmp">${fmtSize(item.origSize)} → <b>${fmtSize(item.outSize)}</b>（${pct>=0?pct+'%削減':'増加'}）　${item.count}ページ・${item.mode==='pdf'?'軽量PDF':item.ext.toUpperCase()+'画像'}${item.target?`<br>上限 ${fmtSize(item.target)}：${item.ok?'達成':'未達（これ以上は下げられませんでした）'}`:''}</div>
+  ${thumbs?`<div class="th">${thumbs}</div>`:''}`;
+}
+function btns(item,extra){
+  return `<div class="row">
+    <button class="pri sm" data-a="share">保存・共有</button>
+    <button class="sm" data-a="dl">ダウンロード</button>
+    ${item.mode==='images'?'<button class="sm" data-a="photos">画像を写真へ</button>':''}
+    ${extra||''}</div>`;
+}
+function bind(el,item,getData,onDel){
+  el.querySelectorAll('button[data-a]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;
+    try{
+      if(b.dataset.a==='share')await actShare(item,getData);
+      else if(b.dataset.a==='dl')await actDownload(item,getData);
+      else if(b.dataset.a==='photos')await actPhotos(item,getData);
+      else if(b.dataset.a==='del'){if(confirm(`「${item.name}」を保管庫から削除しますか？`))await onDel()}
+    }catch(e){alert('処理に失敗しました')}
+    b.disabled=false;
+  });
+}
+/* ---------- 指定フォルダへの保存 ---------- */
+let dirHandle=null;
+async function ensureDir(){
+  if(!dirHandle)return false;
+  try{let p=await dirHandle.queryPermission({mode:'readwrite'});if(p!=='granted')p=await dirHandle.requestPermission({mode:'readwrite'});return p==='granted'}catch(e){return false}
+}
+const safeName=n=>n.replace(/[\\/:*?"<>|]/g,'_');
+async function uniqueName(dir,name){
+  const dot=name.lastIndexOf('.'),b=dot>0?name.slice(0,dot):name,e=dot>0?name.slice(dot):'';
+  let n=name,i=1;
+  while(true){try{await dir.getFileHandle(n);n=`${b}_${++i}${e}`}catch(err){return n}}
+}
+async function writeFile(dir,name,blob){
+  const n=await uniqueName(dir,safeName(name));
+  const fh=await dir.getFileHandle(n,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close();return n;
+}
+async function saveToFolder(item,data){
+  if(item.mode==='pdf')return await writeFile(dirHandle,`${item.name}_軽量.pdf`,data.pdf);
+  if(data.pages.length===1)return await writeFile(dirHandle,`${item.name}.${item.ext}`,data.pages[0]);
+  const sub=await dirHandle.getDirectoryHandle(safeName(item.name)||'pdf',{create:true});
+  for(let i=0;i<data.pages.length;i++)await writeFile(sub,`${item.name}_${String(i+1).padStart(3,'0')}.${item.ext}`,data.pages[i]);
+  return sub.name+'/（'+data.pages.length+'枚）';
+}
+$('#folderPick').onclick=async()=>{
+  try{const h=await showDirectoryPicker({mode:'readwrite'});dirHandle=h;await prefPut('dir',h);$('#folderName').textContent=h.name}catch(e){}
+};
+async function loadDir(){
+  if(!fsOK)return;
+  try{const r=await prefGet('dir');if(r&&r.handle){dirHandle=r.handle;$('#folderName').textContent=dirHandle.name}}catch(e){}
+}
+
+function renderResult(item,data,note){
+  const urls=(item.mode==='pdf'?[]:data.pages.slice(0,8)).map(b=>URL.createObjectURL(b));
+  const el=document.createElement('div');el.className='card res';
+  el.innerHTML=itemHtml(item,urls.map(u=>`<img src="${u}" alt="">`).join(''))+(note?`<div class="msg" style="color:var(--ok)">${esc(note)}</div>`:'')+btns(item);
+  $('#results').appendChild(el);bind(el,item,async()=>data);
+}
+
+/* ---------- 保管庫（IndexedDB） ---------- */
+let dbp;
+function db(){return dbp||(dbp=new Promise((res,rej)=>{
+  const r=indexedDB.open('pdfkeep',2);
+  r.onupgradeneeded=()=>{const d=r.result;['meta','data','prefs'].forEach(n=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})})};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+async function prefPut(id,handle){
+  const d=await db();
+  return new Promise((res,rej)=>{const t=d.transaction('prefs','readwrite');t.objectStore('prefs').put({id,handle});t.oncomplete=()=>res();t.onerror=()=>rej(t.error)});
+}
+async function prefGet(id){
+  const d=await db();
+  return new Promise((res,rej)=>{const r=d.transaction('prefs').objectStore('prefs').get(id);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+}
+async function putItem(item,data){
+  const d=await db();
+  return new Promise((res,rej)=>{const t=d.transaction(['meta','data'],'readwrite');
+    t.objectStore('meta').put(item);t.objectStore('data').put(data);
+    t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)});
+}
+async function listItems(){
+  const d=await db();
+  return new Promise((res,rej)=>{const r=d.transaction('meta').objectStore('meta').getAll();
+    r.onsuccess=()=>res(r.result.sort((a,b)=>b.created-a.created));r.onerror=()=>rej(r.error)});
+}
+async function getData(id){
+  const d=await db();
+  return new Promise((res,rej)=>{const r=d.transaction('data').objectStore('data').get(id);
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+}
+async function delItem(id){
+  const d=await db();
+  return new Promise((res,rej)=>{const t=d.transaction(['meta','data'],'readwrite');
+    t.objectStore('meta').delete(id);t.objectStore('data').delete(id);
+    t.oncomplete=()=>res();t.onerror=()=>rej(t.error)});
+}
+async function refreshLib(){
+  let items=[];
+  try{items=await listItems()}catch(e){
+    $('#libsum').textContent='この環境では保管庫を使えません（ブラウザの設定をご確認ください）';$('#lib').innerHTML='';return}
+  const o=items.reduce((s,i)=>s+i.origSize,0),n=items.reduce((s,i)=>s+i.outSize,0);
+  $('#libsum').textContent=items.length?`${items.length}件 ／ 元 ${fmtSize(o)} → 保管 ${fmtSize(n)}（${fmtSize(Math.max(0,o-n))}節約）`:'';
+  const box=$('#lib');
+  if(!items.length){box.innerHTML='<div class="empty">まだ保管されたファイルはありません</div>';return}
+  box.innerHTML='';
+  items.forEach(item=>{
+    const el=document.createElement('div');el.className='res';el.style.cssText='border-top:1px solid var(--bd);padding:10px 0';
+    el.innerHTML=itemHtml(item,'')+`<div class="note" style="margin-bottom:6px">${new Date(item.created).toLocaleString('ja-JP')}</div>`
+      +btns(item,'<button class="sm dng" data-a="del">削除</button>');
+    box.appendChild(el);
+    bind(el,item,()=>getData(item.id),async()=>{await delItem(item.id);refreshLib()});
+  });
+}
+refreshLib();loadDir();
+/* ---------- オフライン対応（Service Worker） ---------- */
+(async()=>{
+  const b=$('#offl');
+  if(!('serviceWorker' in navigator)||location.protocol==='file:'){b.textContent='オフライン：Web（GitHub Pagesなど）に置いて開くと使えるようになります';return}
+  b.textContent='オフライン：準備中…（オンラインのまま少しお待ちください）';
+  try{
+    await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+    for(let i=0;i<8;i++){
+      if(await caches.match(WORKER_URL)){b.textContent='オフライン：使えます ✓';b.style.color='var(--ok)';return}
+      await new Promise(r=>setTimeout(r,2500));
+    }
+    b.textContent='オフライン：準備できていません（再読み込みしてください）';
+  }catch(e){b.textContent='オフライン：準備できませんでした'}
+})();
+if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{})}
+</script>
+</body>
+</html>
